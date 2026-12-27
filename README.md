@@ -126,3 +126,31 @@ python -m spanplan.audit runs/retrained --weights runs/quotes.npz
 - Leviathan, Kalman and Matias, [Fast Inference from Transformers via Speculative Decoding](https://proceedings.mlr.press/v202/leviathan23a.html), ICML 2023. This project uses the deterministic greedy case.
 - [SpecDec++](https://arxiv.org/abs/2405.19715) and [Dynamic Speculation Lookahead](https://arxiv.org/abs/2405.04304) study adaptive draft lengths. The experiment here isolates an offline table for aligned records.
 - [NumPy](https://numpy.org/) ([BSD licence](https://numpy.org/doc/stable/license.html)) is the only third-party Python runtime dependency. The bundled checkpoint was trained from scratch on the [synthetic generator](spanplan/records.py).
+
+## Apple Silicon Reproduction
+
+The benchmark was independently reproduced on a MacBook Air
+with an Apple M2 processor, Python 3.12 and NumPy 2.5.5.
+
+| Workload | Greedy p50 | SpanPlan p50 | Reported speedup |
+|----------|------------|--------------|------------------|
+| Shift    | 9.76 ms    | 2.57 ms      | 3.81x            |
+| Uniform  | 9.74 ms    | 2.86 ms      | 3.43x            |
+
+Both workloads used 32 evaluation prompts and 5 repetitions.
+All evaluated decoding strategies matched the greedy outputs.
+All 17 unit tests passed locally.
+
+Raw benchmark data and environment information are available
+in the results/macbook-m2 directory.
+
+Reproduce the experiment using:
+
+    export OPENBLAS_NUM_THREADS=1
+    export OMP_NUM_THREADS=1
+    export VECLIB_MAXIMUM_THREADS=1
+    python -m spanplan.bench --n 32 --repeat 5
+
+These measurements describe a small CPU-based Transformer
+on a synthetic structured-generation workload. They should
+not be interpreted as production-scale LLM speedups.
