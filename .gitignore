@@ -12,3 +12,6 @@ __pycache__/
 .env
 .pytest_cache/
 runs/
+
+# Keep the local recording out of the repository
+docs/SpanPlan-Demo.mp4
