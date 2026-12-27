@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpanPlan • Verification traces</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#172d32;--muted:#4c646a;--teal:#086d62;--hair:#d7dfde;--paper:#f4f6f4;--orange:#ac4219;--mono:ui-monospace,Consolas,"Liberation Mono",monospace}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+main{width:min(1120px,93%);margin:auto}header,nav,.flex,footer,.controls,.actions,.top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{padding:22px 0;border-bottom:1px solid var(--hair)}
+.logo{font-weight:750;font-size:24px;letter-spacing:-1px}.logo b{color:var(--teal)}
+nav{gap:6px}button,select{font:inherit;color:var(--ink);border:1px solid #cbd7d4;background:white;padding:8px 14px;cursor:pointer;border-radius:7px;min-height:40px}
+button:hover,select:hover{border-color:var(--teal)}
+button:disabled{opacity:.43;cursor:default}
+button.active,.primary{background:var(--ink);border-color:var(--ink);color:white}
+#play{background:var(--teal);border-color:var(--teal);color:#fff;min-width:92px}
+h1{font-size:clamp(28px,3.4vw,44px);line-height:1.1;margin:0 0 9px;letter-spacing:-1.6px}
+p{margin:0;color:var(--muted)}.top{margin:25px 0 21px}.top select{font:15px var(--mono)}
+.panel{background:white;border:1px solid var(--hair);border-radius:13px;overflow:hidden}.panel+.panel{margin-top:16px}
+.pad{padding:20px 24px}.label{font:600 12px/1.45 var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:1.3px}
+code{font-family:var(--mono)}#out{display:block;letter-spacing:0;font-size:clamp(13px,1.54vw,21px);margin:15px 0;overflow-wrap:anywhere;line-height:1.65}
+.later{color:#94a3a5}.kept{color:#07604e;background:#ceefe5}.pred{color:#863617;background:#ffddc2}.fail{color:#914444;text-decoration:line-through;background:#fbe7e5}
+.legend{display:flex;gap:15px;flex-wrap:wrap;font-size:14px;color:var(--muted)}.legend span:before{display:inline-block;content:"";width:11px;height:11px;background:#cdd8d8;margin-right:6px;border-radius:2px}
+.legend span:first-child:before{background:#78c8ad}.legend span:nth-child(2):before{background:#f1a469}
+.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;border-top:1px solid var(--hair);background:#fcfdfc}
+#draft{display:block;font-size:21px;margin:8px 0;overflow-wrap:anywhere}#explain{font-size:15px;max-width:530px;min-height:44px}
+.controls{gap:8px}.controls input{width:100%;accent-color:var(--teal);cursor:pointer}.actions{gap:5px;justify-content:flex-start}
+#step{font-variant-numeric:tabular-nums;font-size:15px}
+table{border-collapse:collapse;width:100%;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{padding:10px 24px;border-bottom:1px solid #e2e9e6}th{color:var(--muted);font-size:14px;font-weight:500}tr:last-child td{border:none}th:first-child,td:first-child{text-align:left}
+.selected{background:#e3f4ef;color:#065f53;font-weight:650}
+.overflow{overflow-x:auto}.stat{font-weight:700;color:var(--teal)}
+footer{padding:18px 0;color:var(--muted);font-size:14px}a{color:var(--teal)}
+.bar{display:inline-block;vertical-align:middle;background:#aec2c2;height:12px;border-radius:2px}
+.selected .bar{background:var(--teal)}#results td{padding-top:15px;padding-bottom:15px}.lead{font-size:20px;font-weight:650;color:var(--ink);margin-bottom:8px}
+@media(max-width:780px){.grid{grid-template-columns:1fr}.pad{padding:16px}td,th{padding:10px 15px}header{padding:13px 0}.top{margin:19px 0}#out{font-size:16px}button{padding:7px 10px}.legend{font-size:13px;gap:10px}.bars{display:none}}
+</style>
+<main>
+<header><div class="logo">Span<b>Plan</b></div><nav><button class="active" id="showTrace">Token trace</button><button id="showResults">Benchmark</button></nav></header>
+<section id="trace">
+<div class="top"><div><h1>Where should the draft stop?</h1><p>Replay a real verification trace from the bundled CPU model.</p></div><select aria-label="Quote input" id="quote"></select></div>
+<div class="panel">
+<div class="pad">
+<div class="flex"><span class="label">Output &nbsp; / &nbsp; <span id="count"></span></span><select aria-label="Decoding policy" id="policy"><option value="spanplan">SpanPlan</option><option value="fixed">Fixed length</option><option value="threshold">80% agreement</option></select></div>
+<code id="out"></code>
+<div class="legend"><span>Accepted guesses</span><span>Target token</span><span>Future output</span></div>
+</div>
+<div class="grid pad">
+<div><div class="label" id="draftTitle"></div><code id="draft"></code><p id="explain"></p></div>
+<div class="controls">
+<input id="seek" aria-label="Verification call" type="range" min="1" value="1">
+<div class="actions"><button id="prev" aria-label="Previous call">Back</button><button id="play">Play</button><button id="next" aria-label="Next call">Next</button><button id="end">End</button></div><span id="step"></span>
+</div>
+</div></div>
+<div class="panel overflow"><table><thead><tr><th>Whole record</th><th>Target calls</th><th>Discarded rows</th><th>Greedy match</th></tr></thead><tbody id="compare"></tbody></table></div>
+</section>
+<section id="results" hidden>
+<div class="top"><div><h1>What does the planning buy?</h1><p>128 prompts per group · Five runs per method and prompt · One CPU thread</p></div><select aria-label="Benchmark distribution" id="group"><option value="uniform">Varied quotes</option><option value="shift">Shifted quotes</option></select></div>
+<div class="panel overflow"><table><thead><tr><th>Method</th><th class="bars">Median latency</th><th>p50, ms</th><th>p95, ms</th><th>Calls</th><th>Discarded rows</th></tr></thead><tbody id="timings"></tbody></table>
+<div class="pad"><p id="delta" class="lead"></p><p id="details"></p></div></div>
+<div class="panel pad"><div class="label">Scope</div><p style="margin-top:7px">All 256 generated records matched both greedy decoding and their expected JSON. These measurements cover a 51,024-parameter Transformer on synthetic quotes. Timings include prompt prefill and exclude one-time calibration.</p></div>
+</section>
+<footer><span>Abhisoumya Kapoor &nbsp; / &nbsp; Algorithmic inference optimisation</span><a href="SpanPlan.pdf">Read the technical note ↗</a></footer>
+</main>
+<script src="data.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const labels={greedy:'Greedy',fixed:'Fixed k = '+run.fixed,max:'Fixed k = 24',threshold:'80% agreement',spanplan:'SpanPlan'};
+run.examples.forEach((v,i)=>$('quote').add(new Option(v.prompt,i)));
+$('policy').options[1].text=labels.fixed;
+let timer=null,index=0;
+function stop(){clearInterval(timer);timer=null;$('play').textContent='Play'}
+function parts(id,list){
+  $(id).replaceChildren(...list.map(([text,cl])=>{const el=document.createElement('span');el.className=cl;el.textContent=text;return el}))
+}
+function draw(){
+ const rec=run.examples[+$('quote').value],key=$('policy').value,steps=rec[key].trace;
+ index=Math.max(0,Math.min(index,steps.length-1));
+ const {start:i,accepted:j,draft:d,target:t}=steps[index],o=rec.output,n=i+j+1;
+ parts('out',[[o.slice(0,i),''],[d.slice(0,j),'kept'],[t,'pred'],[o.slice(n),'later']]);
+ $('count').textContent=n+' of '+o.length+' characters';
+ $('draftTitle').textContent='Draft at position '+i+'  /  k = '+d.length;
+ parts('draft',d.length?[[d.slice(0,j),'kept'],[d.slice(j),'fail']]:[['No guesses','']]);
+ const msg=d.length===0?'The planner chose one ordinary greedy step.':j===d.length?'All guesses match. The target adds one bonus character.':('After '+j+' matches, the target supplies '+JSON.stringify(t)+' instead of '+JSON.stringify(d[j])+'. Discard '+(d.length-j)+' unused prediction '+(d.length-j===1?'row.':'rows.'));
+ $('explain').textContent=msg;
+ $('step').textContent='Call '+(index+1)+' / '+steps.length;$('seek').max=steps.length;$('seek').value=index+1;
+ $('prev').disabled=!index;$('next').disabled=$('end').disabled=index===steps.length-1;
+ if(index===steps.length-1)stop();
+ $('compare').innerHTML=['greedy','fixed','threshold','spanplan'].map(k=>{
+ const r=rec[k]||{calls:rec.greedy_calls,wasted:0};
+ return '<tr class="'+(k===key?'selected':'')+'"><td>'+labels[k]+'</td><td>'+r.calls+'</td><td>'+r.wasted+'</td><td>Exact</td></tr>'}).join('')
+}
+function jump(i){stop();index=i;draw()}
+$('quote').onchange=$('policy').onchange=()=>jump(0);$('seek').oninput=()=>jump(+$('seek').value-1);
+$('prev').onclick=()=>jump(index-1);$('next').onclick=()=>jump(index+1);$('end').onclick=()=>jump(999);
+$('play').onclick=()=>{
+ if(timer){stop();return}
+ if($('end').disabled)jump(0);
+ $('play').textContent='Pause';timer=setInterval(()=>{index++;draw()},1100)
+}
+function benchmark(){
+ const data=run.summary[$('group').value];
+ $('timings').innerHTML=Object.keys(labels).map(k=>{
+ const r=data[k];return '<tr class="'+(k==='spanplan'?'selected':'')+'"><td>'+labels[k]+'</td><td class="bars"><span class="bar" style="width:'+Math.round(r.p50_ms*14)+'px"></span></td><td>'+r.p50_ms.toFixed(2)+'</td><td>'+r.p95_ms.toFixed(2)+'</td><td>'+r.mean_calls.toFixed(1)+'</td><td>'+r.mean_waste.toFixed(1)+'</td></tr>'
+ }).join('');
+ const [v,low,high]=data.spanplan.vs_fixed;
+ $('delta').textContent='SpanPlan ran at '+data.spanplan.vs_greedy[0].toFixed(2)+'× greedy speed and '+v.toFixed(2)+'× tuned fixed speed.';
+ $('details').textContent='The paired 95% bootstrap interval against fixed length is '+low.toFixed(2)+'–'+high.toFixed(2)+'×. '+(low>1?'Both methods use the same guesses. Planning cuts wasted work.':'This interval includes 1. A speed advantage over fixed length is uncertain here.');
+}
+function tab(results){
+ stop();$('trace').hidden=results;$('results').hidden=!results;
+ $('showResults').classList.toggle('active',results);$('showTrace').classList.toggle('active',!results)
+}
+$('group').onchange=benchmark;$('showTrace').onclick=()=>tab(false);$('showResults').onclick=()=>tab(true);
+draw();benchmark()
+</script>
+</html>
