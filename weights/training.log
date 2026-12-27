@@ -1,0 +1,12 @@
+    1  loss=5.235383  val_wrong_chars=3828  elapsed=0.2s
+  100  loss=0.343351  val_wrong_chars= 455  elapsed=2.6s
+  200  loss=0.010467  val_wrong_chars=   0  elapsed=5.2s
+  300  loss=0.003238  val_wrong_chars=   0  elapsed=7.9s
+  400  loss=0.001717  val_wrong_chars=   0  elapsed=10.8s
+  500  loss=0.000981  val_wrong_chars=   0  elapsed=13.4s
+  600  loss=0.000569  val_wrong_chars=   0  elapsed=16.3s
+  700  loss=0.000341  val_wrong_chars=   0  elapsed=19.5s
+  800  loss=0.000203  val_wrong_chars=   0  elapsed=22.3s
+  900  loss=0.000134  val_wrong_chars=   0  elapsed=24.9s
+ 1000  loss=0.000099  val_wrong_chars=   0  elapsed=27.8s
+ 1100  loss=0.000084  val_wrong_chars=   0  elapsed=31.3s
